@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="ar">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>موقع استثماري جاهز للنشر</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;}
+body{font-family:'Segoe UI',Tahoma,Geneva,Verdana,sans-serif;background:#f5f7fa;color:#333;}
+header{background:linear-gradient(90deg,#1a73e8,#4285f4);color:white;padding:20px 0;text-align:center;}
+header h1{font-size:2rem;}
+nav{margin-top:10px;display:flex;justify-content:center;gap:20px;}
+nav a{color:white;text-decoration:none;font-weight:bold;transition:.3s;}
+nav a:hover{color:#ffd700;text-decoration:underline;}
+.section{padding:50px 20px;max-width:900px;margin:auto;}
+.section h2{text-align:center;margin-bottom:25px;color:#1a73e8;}
+.section p, .section ul{font-size:1.1rem;line-height:1.6;}
+.section ul{list-style:disc;margin-left:20px;}
+.hero{text-align:center;padding:50px 20px;background:#e8f0fe;}
+.hero h2{font-size:2rem;margin-bottom:15px;}
+.hero p{font-size:1.2rem;margin-bottom:25px;}
+.hero button{background:#1a73e8;color:white;border:none;padding:12px 25px;font-size:1rem;border-radius:6px;cursor:pointer;transition:.3s;}
+.hero button:hover{background:#155ab6;}
+form{background:white;padding:30px;border-radius:10px;max-width:400px;margin:auto;box-shadow:0 0 10px rgba(0,0,0,.1);}
+form h3{text-align:center;margin-bottom:20px;color:#1a73e8;}
+form input{width:100%;padding:12px;margin-bottom:15px;border:1px solid #ccc;border-radius:5px;}
+form button{width:100%;background:#1a73e8;color:white;border:none;padding:12px;font-size:1rem;border-radius:6px;cursor:pointer;}
+form button:hover{background:#155ab6;}
+.message{text-align:center;margin-top:15px;color:red;}
+footer{text-align:center;background:#1a73e8;color:white;padding:20px 0;margin-top:40px;}
+#dashboard{display:none;}
+.dashboard-content{text-align:center;padding:40px;}
+.dashboard-content h2{margin-bottom:20px;color:#1a73e8;}
+.dashboard-content p{font-size:1.2rem;}
+.dashboard-content button{margin-top:20px;margin-right:10px;}
+#portfolio{margin-top:30px;text-align:left;}
+#portfolio ul{margin-bottom:20px;}
+canvas{max-width:100%;margin-top:20px;}
+@media(max-width:600px){header h1{font-size:1.5rem;}.hero h2{font-size:1.5rem;}nav{flex-direction:column;gap:10px;}}
+</style>
+</head>
+<body>
+
+<header>
+    <h1>موقع استثماري جاهز للنشر</h1>
+    <nav>
+        <a href="#home" onclick="showHome()">الرئيسية</a>
+        <a href="#login" onclick="showLogin()">تسجيل الدخول</a>
+    </nav>
+</header>
+
+<section id="home" class="hero">
+    <h2>ابدأ الاستثمار الآن!</h2>
+    <p>خطط مالية ذكية، استشارات متميزة، وعوائد عالية. نحن نساعدك على النمو بثقة.</p>
+    <button onclick="showLogin()">تسجيل الدخول أو إنشاء حساب</button>
+</section>
+
+<section id="login" class="section">
+    <form id="loginForm">
+        <h3>تسجيل الدخول / إنشاء حساب</h3>
+        <input type="text" id="username" placeholder="اسم المستخدم" required>
+        <input type="password" id="password" placeholder="كلمة المرور" required>
+        <button type="submit">دخول</button>
+        <div class="message" id="msg"></div>
+    </form>
+</section>
+
+<section id="dashboard">
+    <div class="dashboard-content">
+        <h2>مرحباً، <span id="userDisplay"></span>!</h2>
+        <p>لوحة تحكمك للاستثمارات ومتابعة محفظتك المالية.</p>
+        <div id="portfolio">
+            <h3>محفظتك الاستثمارية</h3>
+            <ul id="portfolioList"></ul>
+            <input type="number" id="addAmount" placeholder="أضف مبلغ جديد $" style="width:60%; padding:8px; margin-bottom:10px;">
+            <button onclick="addFunds()">إضافة مبلغ</button>
+            <button onclick="updateProfits()">تحديث الأرباح</button>
+        </div>
+        <canvas id="profitChart"></canvas>
+        <button onclick="logout()">تسجيل الخروج</button>
+    </div>
+</section>
+
+<footer>
+    جميع الحقوق محفوظة © 2025
+</footer>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+let users=[];
+let portfolios={};
+let currentUser=null;
+const loginForm=document.getElementById('loginForm');
+const msg=document.getElementById('msg');
+const dashboard=document.getElementById('dashboard');
+const home=document.getElementById('home');
+const loginSection=document.getElementById('login');
+const userDisplay=document.getElementById('userDisplay');
+const portfolioList=document.getElementById('portfolioList');
+let chart=null;
+
+loginForm.addEventListener('submit',function(e){
+    e.preventDefault();
+    const username=document.getElementById('username').value.trim();
+    const password=document.getElementById('password').value.trim();
+    let user=users.find(u=>u.username===username);
+    if(user){if(user.password===password){loginSuccess(username);}else{msg.textContent="كلمة المرور غير صحيحة!";}}
+    else{users.push({username,password});portfolios[username]=generatePortfolio();loginSuccess(username);}
+});
+
+function loginSuccess(username){currentUser=username;userDisplay.textContent=username;dashboard.style.display="block";home.style.display="none";loginSection.style.display="none";msg.textContent="";loadPortfolio(username);}
+function logout(){currentUser=null;dashboard.style.display="none";home.style.display="block";loginSection.style.display="block";portfolioList.innerHTML="";if(chart) chart.destroy();}
+function showLogin(){dashboard.style.display="none";home.style.display="none";loginSection.style.display="block";}
+function showHome(){dashboard.style.display="none";home.style.display="block";loginSection.style.display="none";}
+function generatePortfolio(){return[{asset:"أسهم",amount:5000,profit:500},{asset:"عملات رقمية",amount:2000,profit:300},{asset:"صناديق استثمارية",amount:3000,profit:450}];}
+function loadPortfolio(username){
+    const portfolio=portfolios[username];portfolioList.innerHTML="";
+    const labels=[];const data=[];
+    portfolio.forEach(item=>{const li=document.createElement('li');li.textContent=`${item.asset}: المبلغ ${item.amount}$ - الأرباح ${item.profit}$`;portfolioList.appendChild(li);labels.push(item.asset);data.push(item.profit);});
+    const ctx=document.getElementById('profitChart').getContext('2d');
+    if(chart) chart.destroy();
+    chart=new Chart(ctx,{type:'bar',data:{labels:labels,datasets:[{label:'الأرباح $',data:data,backgroundColor:['#1a73e8','#4285f4','#34a853']}]},options:{responsive:true,plugins:{legend:{display:false}},scales:{y:{beginAtZero:true}}}});
+}
+function addFunds(){
+    const amount=parseFloat(document.getElementById('addAmount').value);
+    if(isNaN(amount)||amount<=0)return alert("أدخل مبلغ صالح!");
+    portfolios[currentUser][0].amount+=amount;loadPortfolio(currentUser);document.getElementById('addAmount').value="";
+}
+function updateProfits(){
+    const portfolio=portfolios[currentUser];
+    portfolio.forEach(item=>{let randomProfit=Math.floor(Math.random()*200);item.profit+=randomProfit;});
+    loadPortfolio(currentUser);
+}
+</script>
+</body>
+</html>
